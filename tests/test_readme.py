@@ -117,7 +117,12 @@ class ReadmeClaimsTests(unittest.TestCase):
         score = re.search(r"(\d+)/(\d+) mutants killed  \((\d+\.\d)%\)", self.readme)
         self.assertEqual(score.groups(), (str(k), str(n), f"{k / n * 100:.1f}"))
         known = re.search(r"(\d+) known equivalent mutant\(s\), allow-listed", self.readme)
-        self.assertEqual(int(known.group(1)), a)
+        if a:
+            self.assertEqual(int(known.group(1)), a)
+        else:
+            # The runner prints no allow-listed block when nothing is excused.
+            self.assertIsNone(known, "README shows allow-listed mutants; the list has none")
+            self.assertIn("\nNo survivors.\n", self.readme)
 
     def test_sample_lines_match_the_run_order(self):
         rows = re.findall(r"^\s*\[\s*(\d+)/(\d+)\] (killed|SURVIVED)\s+(.+)$",

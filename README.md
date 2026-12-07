@@ -3,7 +3,7 @@
 [![ci](https://github.com/aaronsiebold/failclosed/actions/workflows/ci.yml/badge.svg)](https://github.com/aaronsiebold/failclosed/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
-![mutation score](https://img.shields.io/badge/mutants%20killed-62%2F64-brightgreen)
+![mutation score](https://img.shields.io/badge/mutants%20killed-64%2F64-brightgreen)
 
 **A guard that stays green when you inject a violation is asserting nothing.**
 
@@ -28,7 +28,7 @@ Python 3.9+, standard library only. No dependencies, nothing to install.
 ```bash
 git clone https://github.com/aaronsiebold/failclosed
 cd failclosed
-python3 -m unittest discover -s tests   # 184 tests, under a second
+python3 -m unittest discover -s tests   # 185 tests, under a second
 python3 examples/outbound.py            # the worked example
 python3 -m failclosed.mutate            # break the code, watch tests catch it
 ```
@@ -187,27 +187,23 @@ $ python3 -m failclosed.mutate
   ...
   [ 64/64] killed   failclosed/ledger.py:166 not  -> (deleted)
 
-62/64 mutants killed  (96.9%)  in 7.2s
+64/64 mutants killed  (100.0%)  in 6.0s
 
-2 known equivalent mutant(s), allow-listed:
-
-  failclosed/evals.py:154 True -> False
-      sort_keys changes key order in the serialized JSON, not behavior; the file round-trips identically either way
-  failclosed/ledger.py:55 True -> False
-      as above: byte order of a serialized entry, not behavior
+No survivors.
 ```
 
-**Both survivors are equivalent mutants**, listed in `.mutants-allow` with
-a reason each. Anything *not* on that list fails the build:
+Every mutant is killed. A survivor fails the build unless `.mutants-allow`
+lists it as an equivalent mutant (a change no input can tell apart) with a
+reason. That list is empty now.
 
-- `sort_keys=True` (twice) — changes the byte order of keys in serialized JSON,
-  not behavior. Both files round-trip identically either way.
+It used to hold two entries: `sort_keys=True` to `False`, once in `evals.py`
+and once in `ledger.py`. The reason given was that key order is not behavior,
+since both files read back the same either way. That missed what the files are
+for: a baseline or ledger kept in git needs one byte order to diff cleanly.
+`tests/test_stable_bytes.py` pins the key order, and both mutants die. The
+number is not the goal; knowing *which* claims are unchecked is.
 
-Chasing 100% would mean asserting on serialized byte order — a test that makes
-the suite harder to change and catches nothing. The number is not the goal;
-knowing *which* claims are unchecked is.
-
-The list used to have a third entry, and its reason was wrong.
+Before that, the list had a third entry, and its reason was wrong too.
 `abs(drift) >= 0.01` was excused because 0.01 has no exact binary float
 representation, so the equality case looked unreachable. It is reachable. In
 binary, 1/50 is exactly twice 0.01, so `1/50 - 0.01 == 0.01` holds in Python,
@@ -234,7 +230,7 @@ Then rerun:
 
 ```
 $ python3 -m unittest discover -s tests
-OK (skipped=4)                        # 184 tests, still green
+OK (skipped=4)                        # 185 tests, still green
 
 $ python3 -m failclosed.mutate
 1 SURVIVOR(S) — no test objected to these changes:
@@ -330,7 +326,7 @@ failclosed/ledger.py      Ledger, StaleLedger                 — a record that 
 failclosed/killswitch.py  KillSwitch                          — one file that stops everything
 failclosed/evals.py       Case, Suite, Baseline, Report       — rate-based eval + drift detection
 failclosed/mutate.py      the mutation runner (excluded from mutation; tested directly)
-tests/                    184 tests, standard library unittest — incl. test_mutate.py
+tests/                    185 tests, standard library unittest — incl. test_mutate.py
 examples/outbound.py      five staged failures against one gate
 docs/DESIGN.md            why each decision went the way it did
 CHANGELOG.md              what changed in each release, and what it breaks

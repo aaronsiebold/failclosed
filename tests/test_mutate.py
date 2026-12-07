@@ -187,10 +187,18 @@ class AllowListTests(unittest.TestCase):
         self.write_allow("a.py :: x = True :: True->False\n")
         self.assertEqual(list(load_allowed(self.tmp).values()), ["no reason given"])
 
+    def test_a_file_of_only_comments_allows_nothing(self):
+        # The repo's own list is in this state: the format stays documented,
+        # and no mutant is excused.
+        self.write_allow("# header\n\n# No entries.\n")
+        self.assertEqual(load_allowed(self.tmp), {})
+
     def test_the_real_allow_list_covers_only_documented_entries(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        # Empty is a valid list; a missing file is not how to say so, because
+        # the file documents the format for the next entry.
+        self.assertTrue(os.path.isfile(os.path.join(root, ALLOW_FILE)))
         allowed = load_allowed(root)
-        self.assertTrue(allowed, "the repo's allow-list should not be empty")
         for key, why in allowed.items():
             self.assertNotEqual(why, "no reason given", f"{key} has no stated reason")
             self.assertGreater(len(why), 20, f"{key}: reason is too thin to review")

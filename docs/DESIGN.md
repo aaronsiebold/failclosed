@@ -161,17 +161,22 @@ Two things worth keeping from it:
    state, reporting confidently, and being believed. I wrote the ledger to stop
    exactly this and then shipped it in the mutation runner.
 
-## Why not chase 100% mutation score
+## Why the mutation score is not a target
 
-Two survivors remain and are documented in the README. Both are `sort_keys=True`
-in a `json.dumps` call — key ordering, not behavior.
+All 64 mutants are killed now, but 100% was never the aim. For a while two
+survivors sat on the allow-list, both `sort_keys=True` in a `json.dumps` call,
+excused as key ordering, not behavior. I held that killing them meant asserting
+on serialized byte order, a test that catches nothing. That was wrong: a
+baseline or ledger kept in git needs one byte order to diff cleanly, so key
+order is something a user relies on. `tests/test_stable_bytes.py` pins it, and
+both mutants die.
 
-Killing them would mean asserting on serialized byte order — a test that makes
-the suite harder to change and catches nothing. The number is a diagnostic, not
-a target. What matters is being able to say which claims are unchecked and why.
+The number is a diagnostic. What matters is being able to say which claims are
+unchecked and why.
 
-There used to be a third: `abs(drift) >= 0.01`, excused because `0.01` has no
-exact binary float representation, so no input could distinguish `>` from `>=`.
+Before those, there was a third: `abs(drift) >= 0.01`, excused because `0.01`
+has no exact binary float representation, so no input could distinguish `>`
+from `>=`.
 That reason was wrong. In binary, 1/50 is exactly twice 0.01, so
 `1/50 - 0.01 == 0.01`, and a case that passes 1 of 50 trials against a 0.01
 baseline lands on the boundary. A test kills that mutant now. The reason next to
